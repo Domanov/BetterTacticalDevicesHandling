@@ -9,7 +9,8 @@ internal static class Constants
         internal const string ConfigSectionWheel = "Wheel";
         internal const string ConfigKeyWheelKey = "Wheel key";
         internal const string ConfigDescriptionWheelKey =
-            "Opens the device wheel while a weapon is in your hands; press again or Esc to close. Clear it to turn the wheel off. "
+            "Opens the device wheel for the weapon in your hands and your helmet's devices (column on the right); press again or Esc to close. "
+            + "Clear it to turn the wheel off. "
             + "Middle mouse is also the game's free look key by default.";
         internal const string ConfigKeyActivation = "Activation";
         internal const string ConfigDescriptionActivation =
