@@ -16,9 +16,9 @@ public class InspectShowPatch : ModulePatch
     [PatchPostfix]
     public static void PatchPostfix(ItemSpecificationPanel __instance, ItemContext itemContext, WeaponPreview ____weaponPreview)
     {
-        if (itemContext.Item is Weapon weapon && ____weaponPreview != null)
+        if (itemContext.Item is CompoundItem item && ____weaponPreview != null)
         {
-            InspectPanel.Attach(__instance._itemLabels._previewPanel, ____weaponPreview, weapon);
+            InspectPanel.Attach(__instance._itemLabels._previewPanel, ____weaponPreview, item);
         }
     }
 }

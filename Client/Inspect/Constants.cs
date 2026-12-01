@@ -14,7 +14,8 @@ internal static class Constants
 
         internal const string ChipAllOff = "ALL OFF";
 
-        internal const string LabelLockedHint = "Take the weapon in hands to switch";
+        internal const string LabelLockedHintWeapon = "Take the weapon in hands to switch";
+        internal const string LabelLockedHintHelmet = "Put the helmet on to switch";
     }
 
     internal static class LightStateStore

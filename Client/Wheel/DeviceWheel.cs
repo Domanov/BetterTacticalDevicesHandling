@@ -327,7 +327,7 @@ internal sealed class DeviceWheel : InputNode
 
         if (action.Device.Owner == DeviceOwner.Helmet)
         {
-            HelmetLights.Apply(_player, action.Device.Light, target);
+            HelmetLights.Apply(_player, new[] { (action.Device.Light, target) });
         }
         else
         {

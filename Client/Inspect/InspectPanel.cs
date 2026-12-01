@@ -33,7 +33,7 @@ internal sealed class InspectPanel : MonoBehaviour
     private readonly List<Chip> _chips = new List<Chip>();
     private List<TacticalDevice> _devices = new List<TacticalDevice>();
     private WeaponPreview _preview;
-    private Weapon _weapon;
+    private CompoundItem _item;
     private InspectAccess _access;
 
     private sealed class Chip
@@ -43,7 +43,7 @@ internal sealed class InspectPanel : MonoBehaviour
         public TextMeshProUGUI Label;
     }
 
-    public static void Attach(GameObject previewPanel, WeaponPreview preview, Weapon weapon)
+    public static void Attach(GameObject previewPanel, WeaponPreview preview, CompoundItem item)
     {
         InspectPanel panel = previewPanel.GetComponentInChildren<InspectPanel>(true);
         if (panel == null)
@@ -52,7 +52,7 @@ internal sealed class InspectPanel : MonoBehaviour
         }
 
         panel._preview = preview;
-        panel._weapon = weapon;
+        panel._item = item;
         panel.Clear();
         Panels[preview] = panel;
     }
@@ -112,7 +112,7 @@ internal sealed class InspectPanel : MonoBehaviour
     private void Rebuild()
     {
         Clear();
-        _access = InspectAccessRules.For(_weapon);
+        _access = InspectAccessRules.For(_item);
         if (_access == InspectAccess.Hidden || !Plugin.InspectPanelEnabled.Value)
         {
             return;
@@ -124,7 +124,7 @@ internal sealed class InspectPanel : MonoBehaviour
             return;
         }
 
-        _devices = TacticalDevice.Collect(_weapon, model);
+        _devices = TacticalDevice.Collect(_item, model);
         if (_devices.Count == 0)
         {
             return;
@@ -150,7 +150,7 @@ internal sealed class InspectPanel : MonoBehaviour
 
         if (_access == InspectAccess.Locked)
         {
-            Text(Row(), LabelLockedHint, 11f, UiPalette.TextOff);
+            Text(Row(), _item is Weapon ? LabelLockedHintWeapon : LabelLockedHintHelmet, 11f, UiPalette.TextOff);
         }
 
         gameObject.SetActive(true);
@@ -186,8 +186,8 @@ internal sealed class InspectPanel : MonoBehaviour
 
     private void OnChip(Chip chip)
     {
-        // The window can stay open while the weapon is drawn or put away.
-        if (InspectAccessRules.For(_weapon) != _access)
+        // The window can stay open while the weapon is drawn or put away, or the helmet put on or taken off.
+        if (InspectAccessRules.For(_item) != _access)
         {
             Rebuild();
             return;
@@ -220,12 +220,20 @@ internal sealed class InspectPanel : MonoBehaviour
         {
             ApplyInHands(targets);
         }
+        else if (_access == InspectAccess.Worn)
+        {
+            ApplyWorn(targets);
+        }
         else
         {
             ApplyInStash(targets);
         }
 
-        LightSetups.Remember(_weapon.Id, _devices.Select(d => d.Current()).ToArray());
+        if (_item is Weapon)
+        {
+            LightSetups.Remember(_item.Id, _devices.Select(d => d.Current()).ToArray());
+        }
+
         RefreshModel(targets);
         RefreshChips();
     }
@@ -251,6 +259,14 @@ internal sealed class InspectPanel : MonoBehaviour
         }
 
         firearm.SetLightsState(states, false, true);
+    }
+
+    // Same path as the head light key, so Fika sends it to the other players.
+    private void ApplyWorn(List<LightsState> targets)
+    {
+        HelmetLights.Apply(
+            Singleton<GameWorld>.Instance.MainPlayer,
+            targets.Select(t => (_devices.First(d => d.Light.Item.Id == t.Id).Light, t)).ToList());
     }
 
     private async void ApplyInStash(List<LightsState> targets)
