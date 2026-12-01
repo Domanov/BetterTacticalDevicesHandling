@@ -93,6 +93,28 @@ internal sealed class WheelTile
         return image;
     }
 
+    public static void CreateHeader(RectTransform parent, TMP_FontAsset font, Vector2 position, string label)
+    {
+        GameObject go = new GameObject(ObjectHeader, typeof(RectTransform), typeof(TextMeshProUGUI));
+        RectTransform rect = (RectTransform)go.transform;
+        rect.SetParent(parent, false);
+        rect.sizeDelta = new Vector2(Size.x, 24f);
+        rect.anchoredPosition = position;
+        TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>();
+        if (font != null)
+        {
+            text.font = font;
+        }
+
+        text.text = label;
+        text.fontSize = 14f;
+        text.fontStyle = FontStyles.Bold;
+        text.characterSpacing = 8f;
+        text.color = UiPalette.TextOn;
+        text.alignment = TextAlignmentOptions.Center;
+        text.raycastTarget = false;
+    }
+
     private static void CreateCross(RectTransform parent)
     {
         foreach (float angle in new[] { 45f, -45f })

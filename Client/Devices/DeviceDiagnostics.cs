@@ -57,6 +57,15 @@ internal static class DeviceDiagnostics
         }
     }
 
+    public static void LogHelmet(List<TacticalDevice> devices)
+    {
+        Plugin.Log.LogInfo($"Diagnostics (wheel opened): {devices.Count} helmet device(s)");
+        foreach (TacticalDevice device in devices)
+        {
+            Plugin.Log.LogInfo($"Diagnostics: helmet {device.Name} ({device.Light.Item.Id}): {State(device.Light)}, parts {device.AllParts}");
+        }
+    }
+
     private static void LogVisual(TacticalComboVisualController visual, LightComponent light, TacticalComboVisualController[] listed, Transform root)
     {
         bool refreshed = listed != null && Array.IndexOf(listed, visual) >= 0;

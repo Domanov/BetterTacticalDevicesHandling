@@ -12,10 +12,12 @@ internal sealed class TacticalDevice
     public readonly DeviceParts[] ModeParts;
     public readonly DeviceParts AllParts;
     public readonly bool HasVariants;
+    public readonly DeviceOwner Owner;
 
-    private TacticalDevice(LightComponent light, DeviceParts[] modeParts)
+    private TacticalDevice(LightComponent light, DeviceParts[] modeParts, DeviceOwner owner)
     {
         Light = light;
+        Owner = owner;
         Name = light.Item.ShortName.Localized(EStringCase.None);
         ModeParts = modeParts;
         for (int i = 0; i < modeParts.Length; i++)
@@ -73,7 +75,30 @@ internal sealed class TacticalDevice
                 parts = DeviceModes.Scan(light, FindVisual(visuals, item.Id));
             }
 
-            devices.Add(new TacticalDevice(light, parts));
+            devices.Add(new TacticalDevice(light, parts, DeviceOwner.Weapon));
+        }
+
+        return devices;
+    }
+
+    // Each helmet controller is its own model, so its modes are scanned from it directly.
+    public static List<TacticalDevice> CollectHelmet(IEnumerable<TacticalComboVisualController> controllers)
+    {
+        List<TacticalDevice> devices = new List<TacticalDevice>();
+        if (controllers == null)
+        {
+            return devices;
+        }
+
+        foreach (TacticalComboVisualController visual in controllers)
+        {
+            LightComponent light = visual != null ? visual.LightMod : null;
+            if (light == null)
+            {
+                continue;
+            }
+
+            devices.Add(new TacticalDevice(light, DeviceModes.Cached(light.Item) ?? DeviceModes.Scan(light, visual), DeviceOwner.Helmet));
         }
 
         return devices;

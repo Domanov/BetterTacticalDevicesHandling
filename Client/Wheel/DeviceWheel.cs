@@ -34,10 +34,14 @@ internal sealed class DeviceWheel : InputNode
 
     private static DeviceWheel _open;
 
+    private Player _player;
     private FirearmHandsInputTranslator _translator;
     private GamePlayerOwner _owner;
+    private IEnumerable<TacticalComboVisualController> _helmetControllers;
     private Canvas _canvas;
     private readonly List<WheelTile> _tiles = new List<WheelTile>();
+    private readonly List<WheelTile> _ringTiles = new List<WheelTile>();
+    private readonly List<WheelTile> _columnTiles = new List<WheelTile>();
     private WheelTile _selected;
     private KeyCode _closingKey = KeyCode.None;
     private int _releasedFrame = -1;
@@ -58,25 +62,36 @@ internal sealed class DeviceWheel : InputNode
 
         Player player = Singleton<GameWorld>.Instance.MainPlayer;
         GamePlayerOwner owner = player != null ? player.GetComponent<GamePlayerOwner>() : null;
-        if (owner == null || !(owner.HandsInputTranslator is FirearmHandsInputTranslator translator) || !player.HealthController.IsAlive)
+        if (owner == null || !player.HealthController.IsAlive)
         {
             return;
         }
 
-        List<TacticalDevice> devices = TacticalDevice.Collect(translator._controller.Item, player.HandsController.ControllerGameObject.transform);
-        if (Plugin.LogModes.Value && player.HandsController is Player.FirearmController firearm)
+        // Without a firearm in hands the wheel still opens for helmet devices.
+        FirearmHandsInputTranslator translator = owner.HandsInputTranslator as FirearmHandsInputTranslator;
+        List<TacticalDevice> weaponDevices = translator != null
+            ? TacticalDevice.Collect(translator._controller.Item, player.HandsController.ControllerGameObject.transform)
+            : new List<TacticalDevice>();
+        IEnumerable<TacticalComboVisualController> helmetControllers = HelmetLights.Controllers(player);
+        List<TacticalDevice> helmetDevices = TacticalDevice.CollectHelmet(helmetControllers);
+        if (Plugin.LogModes.Value)
         {
-            DeviceDiagnostics.Log(firearm.Firearms, firearm.Item, "wheel opened");
+            if (player.HandsController is Player.FirearmController firearm)
+            {
+                DeviceDiagnostics.Log(firearm.Firearms, firearm.Item, "wheel opened");
+            }
+
+            DeviceDiagnostics.LogHelmet(helmetDevices);
         }
 
-        if (devices.Count == 0)
+        if (weaponDevices.Count == 0 && helmetDevices.Count == 0)
         {
             return;
         }
 
         GameObject go = new GameObject(ObjectWheel, typeof(RectTransform));
         _open = go.AddComponent<DeviceWheel>();
-        _open.Build(translator, owner, devices);
+        _open.Build(player, translator, owner, helmetControllers, weaponDevices, helmetDevices);
     }
 
     // Hold activation: the wheel key went up, so the pointed tile is applied and the wheel closes.
@@ -129,10 +144,13 @@ internal sealed class DeviceWheel : InputNode
         return _closingKey == KeyCode.None ? ECursorResult.ShowCursor : ECursorResult.Ignore;
     }
 
-    private void Build(FirearmHandsInputTranslator translator, GamePlayerOwner owner, List<TacticalDevice> devices)
+    private void Build(Player player, FirearmHandsInputTranslator translator, GamePlayerOwner owner,
+        IEnumerable<TacticalComboVisualController> helmetControllers, List<TacticalDevice> weaponDevices, List<TacticalDevice> helmetDevices)
     {
+        _player = player;
         _translator = translator;
         _owner = owner;
+        _helmetControllers = helmetControllers;
 
         _canvas = gameObject.AddComponent<Canvas>();
         _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -142,23 +160,45 @@ internal sealed class DeviceWheel : InputNode
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 1f;
 
+        RectTransform root = (RectTransform)transform;
+        TMP_FontAsset font = UiFont.Get();
+        List<DeviceAction> actions = Actions(weaponDevices);
+        if (actions.Count > 0)
+        {
+            int slots = Mathf.Max(MinSlots, actions.Count + actions.Count % 2);
+            for (int i = 0; i < slots; i++)
+            {
+                float angle = SlotAngle(i, slots) * Mathf.Deg2Rad;
+                Vector2 position = new Vector2(Mathf.Cos(angle) * RadiusX, Mathf.Sin(angle) * RadiusY);
+                _ringTiles.Add(new WheelTile(root, position, i < actions.Count ? actions[i] : (DeviceAction?)null, font));
+            }
+        }
+
+        List<DeviceAction> helmetActions = Actions(helmetDevices);
+        if (helmetActions.Count > 0)
+        {
+            (float X, float Y)[] positions = HelmetColumn.Tiles(helmetActions.Count, actions.Count > 0, out (float X, float Y) header);
+            WheelTile.CreateHeader(root, font, new Vector2(header.X, header.Y), LabelHelmet);
+            for (int i = 0; i < helmetActions.Count; i++)
+            {
+                _columnTiles.Add(new WheelTile(root, new Vector2(positions[i].X, positions[i].Y), helmetActions[i], font));
+            }
+        }
+
+        _tiles.AddRange(_ringTiles);
+        _tiles.AddRange(_columnTiles);
+        _owner.Add(this);
+    }
+
+    private static List<DeviceAction> Actions(List<TacticalDevice> devices)
+    {
         List<DeviceAction> actions = new List<DeviceAction>();
         foreach (TacticalDevice device in devices)
         {
             DeviceAction.AddFor(device, actions);
         }
 
-        int slots = Mathf.Max(MinSlots, actions.Count + actions.Count % 2);
-        RectTransform root = (RectTransform)transform;
-        TMP_FontAsset font = UiFont.Get();
-        for (int i = 0; i < slots; i++)
-        {
-            float angle = SlotAngle(i, slots) * Mathf.Deg2Rad;
-            Vector2 position = new Vector2(Mathf.Cos(angle) * RadiusX, Mathf.Sin(angle) * RadiusY);
-            _tiles.Add(new WheelTile(root, position, i < actions.Count ? actions[i] : (DeviceAction?)null, font));
-        }
-
-        _owner.Add(this);
+        return actions;
     }
 
     private void Update()
@@ -168,8 +208,10 @@ internal sealed class DeviceWheel : InputNode
             return;
         }
 
-        Player player = _translator._player;
-        if (player == null || !ReferenceEquals(player.HandsController, _translator._controller) || !player.HealthController.IsAlive)
+        // The tiles belong to the weapon in hands and the helmet worn when the wheel opened.
+        if (_player == null || !_player.HealthController.IsAlive
+            || (_translator != null && !ReferenceEquals(_player.HandsController, _translator._controller))
+            || !ReferenceEquals(HelmetLights.Controllers(_player), _helmetControllers))
         {
             Close();
             return;
@@ -224,9 +266,23 @@ internal sealed class DeviceWheel : InputNode
         return null;
     }
 
-    // Hold mode picks by direction from the centre, so a quick flick towards a tile is enough.
+    // Hold mode picks ring tiles by direction from the centre, so a quick flick towards a tile is enough; the helmet column
+    // sits outside the ring, so its tiles need the pointer on them.
     private WheelTile PointedTile()
     {
+        foreach (WheelTile tile in _columnTiles)
+        {
+            if (tile.Contains(Input.mousePosition))
+            {
+                return tile;
+            }
+        }
+
+        if (_ringTiles.Count == 0)
+        {
+            return null;
+        }
+
         Vector2 offset = ((Vector2)Input.mousePosition - new Vector2(Screen.width, Screen.height) * 0.5f) / _canvas.scaleFactor;
         if (offset.magnitude < DeadZone)
         {
@@ -236,9 +292,9 @@ internal sealed class DeviceWheel : InputNode
         float angle = Mathf.Atan2(offset.y / RadiusY, offset.x / RadiusX) * Mathf.Rad2Deg;
         int nearest = 0;
         float nearestDelta = float.MaxValue;
-        for (int i = 0; i < _tiles.Count; i++)
+        for (int i = 0; i < _ringTiles.Count; i++)
         {
-            float delta = Mathf.Abs(Mathf.DeltaAngle(angle, SlotAngle(i, _tiles.Count)));
+            float delta = Mathf.Abs(Mathf.DeltaAngle(angle, SlotAngle(i, _ringTiles.Count)));
             if (delta < nearestDelta)
             {
                 nearest = i;
@@ -246,8 +302,8 @@ internal sealed class DeviceWheel : InputNode
             }
         }
 
-        WheelTile tile = _tiles[nearest];
-        return tile.IsEmpty ? null : tile;
+        WheelTile pointed = _ringTiles[nearest];
+        return pointed.IsEmpty ? null : pointed;
     }
 
     private void Select(WheelTile tile)
@@ -269,6 +325,23 @@ internal sealed class DeviceWheel : InputNode
             return;
         }
 
+        if (action.Device.Owner == DeviceOwner.Helmet)
+        {
+            HelmetLights.Apply(_player, action.Device.Light, target);
+        }
+        else
+        {
+            ApplyWeapon(target);
+        }
+
+        foreach (WheelTile t in _tiles)
+        {
+            t.Refresh();
+        }
+    }
+
+    private void ApplyWeapon(LightsState target)
+    {
         LightsState[] states = _translator.GetCurrentLightStates();
         for (int i = 0; i < states.Length; i++)
         {
@@ -281,11 +354,6 @@ internal sealed class DeviceWheel : InputNode
         if (_translator._controller.SetLightsState(states, false, true))
         {
             LightSetups.Remember(_translator._controller.Item.Id, states);
-        }
-
-        foreach (WheelTile t in _tiles)
-        {
-            t.Refresh();
         }
     }
 
