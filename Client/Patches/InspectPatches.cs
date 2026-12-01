@@ -16,7 +16,8 @@ public class InspectShowPatch : ModulePatch
     [PatchPostfix]
     public static void PatchPostfix(ItemSpecificationPanel __instance, ItemContext itemContext, WeaponPreview ____weaponPreview)
     {
-        if (itemContext.Item is CompoundItem item && ____weaponPreview != null)
+        // Devices sit in slots: backpacks, rigs and other containers without slots never get a panel.
+        if (itemContext.Item is CompoundItem item && item.Slots.Length > 0 && ____weaponPreview != null)
         {
             InspectPanel.Attach(__instance._itemLabels._previewPanel, ____weaponPreview, item);
         }

@@ -266,7 +266,7 @@ internal sealed class InspectPanel : MonoBehaviour
     {
         HelmetLights.Apply(
             Singleton<GameWorld>.Instance.MainPlayer,
-            targets.Select(t => (_devices.First(d => d.Light.Item.Id == t.Id).Light, t)).ToList());
+            targets.Select(t => (_devices.First(d => d.Light.Item.Id == t.Id).Light, t)));
     }
 
     private async void ApplyInStash(List<LightsState> targets)

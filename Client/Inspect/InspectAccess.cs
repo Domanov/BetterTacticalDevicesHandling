@@ -56,24 +56,20 @@ internal static class InspectAccessRules
             return false;
         }
 
-        foreach (TacticalComboVisualController visual in controllers)
-        {
-            if (visual != null && visual.LightMod != null && IsPartOf(visual.LightMod.Item, item))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool IsPartOf(Item device, CompoundItem item)
-    {
         foreach (Slot slot in item.AllSlots)
         {
-            if (slot.ContainedItem == device)
+            Item contained = slot.ContainedItem;
+            if (contained == null)
             {
-                return true;
+                continue;
+            }
+
+            foreach (TacticalComboVisualController visual in controllers)
+            {
+                if (visual != null && visual.LightMod != null && visual.LightMod.Item == contained)
+                {
+                    return true;
+                }
             }
         }
 
