@@ -12,6 +12,7 @@ namespace BetterTacticalDevicesHandling.Client;
 
 [BepInPlugin(Guid, Name, Version)]
 [BepInDependency(GuidSptCore, BepInDependency.DependencyFlags.HardDependency)]
+[BepInDependency(Patches.Constants.AmandsGraphicsGuardPatch.GuidAmandsGraphics, BepInDependency.DependencyFlags.SoftDependency)]
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "com.dmnv.bettertacticaldeviceshandling";
@@ -46,6 +47,11 @@ public class Plugin : BaseUnityPlugin
         new PreviewBuiltPatch().Enable();
         new FirearmsBeamsPatch().Enable();
         new TacticalKeyPatch().Enable();
+        if (AmandsGraphicsGuardPatch.Target() != null)
+        {
+            new AmandsGraphicsGuardPatch().Enable();
+        }
+
         Log.LogInfo($"{Name} {Version} loaded");
     }
 
