@@ -2,6 +2,7 @@ using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BetterTacticalDevicesHandling.Client.Diagnostics;
 using BetterTacticalDevicesHandling.Client.Inspect;
 using BetterTacticalDevicesHandling.Client.Patches;
 using BetterTacticalDevicesHandling.Client.Wheel;
@@ -25,7 +26,8 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<bool> MoveWhileOpen;
     internal static ConfigEntry<bool> TacticalKeyRestores;
     internal static ConfigEntry<bool> InspectPanelEnabled;
-    internal static ConfigEntry<bool> LogModes;
+
+    private static readonly ProfileSection KeyCheck = Profiler.Section(ProfileKeyCheck);
 
     private KeyCode _wheelKey;
     private KeyCode[] _wheelModifiers;
@@ -41,7 +43,8 @@ public class Plugin : BaseUnityPlugin
         TacticalKeyRestores = Config.Bind(ConfigSectionTacticalKey, ConfigKeyRestoreSetup, true, ConfigDescriptionRestoreSetup);
         InspectPanelEnabled = Config.Bind(ConfigSectionInspect, ConfigKeyInspectPanel, true, ConfigDescriptionInspectPanel);
         InspectPanelEnabled.SettingChanged += (_, _) => InspectPanel.RefreshAll();
-        LogModes = Config.Bind(ConfigSectionDebug, ConfigKeyLogModes, false, ConfigDescriptionLogModes);
+        VerboseLog.Init(Logger, Config.Bind(ConfigSectionDebug, ConfigKeyVerboseLogging, false, ConfigDescriptionVerboseLogging));
+        Profiler.Init(Logger, gameObject, Config.Bind(ConfigSectionDebug, ConfigKeyProfiling, false, ConfigDescriptionProfiling));
         new InspectShowPatch().Enable();
         new InspectClosePatch().Enable();
         new PreviewBuiltPatch().Enable();
@@ -80,13 +83,16 @@ public class Plugin : BaseUnityPlugin
 
     private void Update()
     {
-        if (Input.GetKeyDown(_wheelKey) && WheelModifiersHeld())
+        using (KeyCheck.Measure())
         {
-            DeviceWheel.Toggle();
-        }
-        else if (Input.GetKeyUp(_wheelKey) && Activation.Value == WheelActivation.Hold)
-        {
-            DeviceWheel.ApplyAndClose();
+            if (Input.GetKeyDown(_wheelKey) && WheelModifiersHeld())
+            {
+                DeviceWheel.Toggle();
+            }
+            else if (Input.GetKeyUp(_wheelKey) && Activation.Value == WheelActivation.Hold)
+            {
+                DeviceWheel.ApplyAndClose();
+            }
         }
     }
 }

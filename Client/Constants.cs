@@ -31,9 +31,15 @@ internal static class Constants
         internal const string ConfigDescriptionInspectPanel = "Show the device switches in the 3D preview of a weapon's inspect window.";
 
         internal const string ConfigSectionDebug = "Debug";
-        internal const string ConfigKeyLogModes = "Log device modes";
-        internal const string ConfigDescriptionLogModes =
-            "Log the parts found in each device mode the first time a device type shows up in the wheel (to check modded devices).";
+        internal const string ConfigKeyVerboseLogging = "Verbose logging";
+        internal const string ConfigDescriptionVerboseLogging =
+            "Log details for bug reports: the parts found in each device mode the first time a device type shows up, "
+            + "and the state of every device and beam when the wheel opens or the lights change.";
+        internal const string ConfigKeyProfiling = "Profiling";
+        internal const string ConfigDescriptionProfiling =
+            "Time the mod's work and log the averages every 10 seconds (ms per frame, ms per call, max). Adds a little overhead while on.";
+
+        internal const string ProfileKeyCheck = "Wheel key check";
     }
 
     internal static class UiFont

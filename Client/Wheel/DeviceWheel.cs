@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 using BetterTacticalDevicesHandling.Client.Devices;
+using BetterTacticalDevicesHandling.Client.Diagnostics;
 using static BetterTacticalDevicesHandling.Client.Wheel.Constants.DeviceWheel;
 
 namespace BetterTacticalDevicesHandling.Client.Wheel;
@@ -32,6 +33,9 @@ internal sealed class DeviceWheel : InputNode
         ECommand.ToggleLeanLeft, ECommand.ToggleLeanRight, ECommand.LeanLeftSlow, ECommand.EndLeanLeft, ECommand.EndLeanRight
     };
 
+    private static readonly ProfileSection OpenSection = Profiler.Section(ProfileWheelOpen);
+    private static readonly ProfileSection UpdateSection = Profiler.Section(ProfileWheelUpdate);
+
     private static DeviceWheel _open;
 
     private Player _player;
@@ -47,6 +51,14 @@ internal sealed class DeviceWheel : InputNode
     private int _releasedFrame = -1;
 
     public static void Toggle()
+    {
+        using (OpenSection.Measure())
+        {
+            ToggleWheel();
+        }
+    }
+
+    private static void ToggleWheel()
     {
         if (_open != null)
         {
@@ -74,7 +86,7 @@ internal sealed class DeviceWheel : InputNode
             : new List<TacticalDevice>();
         IEnumerable<TacticalComboVisualController> helmetControllers = HelmetLights.Controllers(player);
         List<TacticalDevice> helmetDevices = TacticalDevice.CollectHelmet(helmetControllers);
-        if (Plugin.LogModes.Value)
+        if (VerboseLog.Enabled)
         {
             if (player.HandsController is Player.FirearmController firearm)
             {
@@ -202,6 +214,14 @@ internal sealed class DeviceWheel : InputNode
     }
 
     private void Update()
+    {
+        using (UpdateSection.Measure())
+        {
+            Tick();
+        }
+    }
+
+    private void Tick()
     {
         if (_open != this)
         {

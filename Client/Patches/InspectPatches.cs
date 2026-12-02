@@ -4,12 +4,16 @@ using EFT.UI;
 using EFT.UI.WeaponModding;
 using HarmonyLib;
 using SPT.Reflection.Patching;
+using BetterTacticalDevicesHandling.Client.Diagnostics;
 using BetterTacticalDevicesHandling.Client.Inspect;
+using static BetterTacticalDevicesHandling.Client.Patches.Constants.InspectShowPatch;
 
 namespace BetterTacticalDevicesHandling.Client.Patches;
 
 public class InspectShowPatch : ModulePatch
 {
+    private static readonly ProfileSection Section = Profiler.Section(ProfileInspectPanel);
+
     protected override MethodBase GetTargetMethod() =>
         AccessTools.Method(typeof(ItemSpecificationPanel), nameof(ItemSpecificationPanel.Show));
 
@@ -19,7 +23,10 @@ public class InspectShowPatch : ModulePatch
         // Devices sit in slots: backpacks, rigs and other containers without slots never get a panel.
         if (itemContext.Item is CompoundItem item && item.Slots.Length > 0 && ____weaponPreview != null)
         {
-            InspectPanel.Attach(__instance._itemLabels._previewPanel, ____weaponPreview, item);
+            using (Section.Measure())
+            {
+                InspectPanel.Attach(__instance._itemLabels._previewPanel, ____weaponPreview, item);
+            }
         }
     }
 }

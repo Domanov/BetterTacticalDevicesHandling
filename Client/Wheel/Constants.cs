@@ -7,6 +7,9 @@ internal static class Constants
         internal const string ObjectWheel = Plugin.Name + " Wheel";
 
         internal const string LabelHelmet = "HELMET";
+
+        internal const string ProfileWheelOpen = "Wheel open";
+        internal const string ProfileWheelUpdate = "Wheel update";
     }
 
     internal static class WheelTile

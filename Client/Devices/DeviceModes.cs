@@ -6,6 +6,7 @@ using EFT.InventoryLogic;
 using EFT.Visual;
 using HarmonyLib;
 using UnityEngine;
+using BetterTacticalDevicesHandling.Client.Diagnostics;
 using static BetterTacticalDevicesHandling.Client.Devices.Constants.DeviceModes;
 
 namespace BetterTacticalDevicesHandling.Client.Devices;
@@ -35,9 +36,9 @@ internal static class DeviceModes
         {
             Transform mode = modes != null && i < modes.Count ? modes[i] : null;
             parts[i] = mode != null ? Parts(mode) : DeviceParts.None;
-            if (Plugin.LogModes.Value)
+            if (VerboseLog.Enabled)
             {
-                Plugin.Log.LogInfo($"{light.Item.ShortName.Localized(EStringCase.None)} mode {i}: {parts[i]}\n{Dump(mode)}");
+                VerboseLog.Info($"{light.Item.ShortName.Localized(EStringCase.None)} mode {i}: {parts[i]}\n{Dump(mode)}");
             }
         }
 
