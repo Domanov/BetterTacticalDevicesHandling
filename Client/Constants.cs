@@ -6,6 +6,11 @@ internal static class Constants
     {
         internal const string GuidSptCore = "com.SPT.core";
 
+        internal const string ConfigSectionGeneral = "1. General";
+        internal const string ConfigKeyEnabled = "Enabled";
+        internal const string ConfigDescriptionEnabled =
+            "Master switch for the whole mod. Off removes all of its patches, closes the wheel and the inspect panels right away; on brings them back.";
+
         internal const string ConfigSectionWheel = "Wheel";
         internal const string ConfigKeyWheelKey = "Wheel key";
         internal const string ConfigDescriptionWheelKey =

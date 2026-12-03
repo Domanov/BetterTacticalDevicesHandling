@@ -69,6 +69,19 @@ internal sealed class InspectPanel : MonoBehaviour
         }
     }
 
+    public static void DetachAll()
+    {
+        foreach (InspectPanel panel in Panels.Values)
+        {
+            if (panel != null)
+            {
+                panel.Clear();
+            }
+        }
+
+        Panels.Clear();
+    }
+
     public static void OnModelBuilt(WeaponPreview preview)
     {
         if (Panels.TryGetValue(preview, out InspectPanel panel) && panel != null)

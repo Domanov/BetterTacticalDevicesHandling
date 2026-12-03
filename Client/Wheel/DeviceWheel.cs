@@ -408,6 +408,14 @@ internal sealed class DeviceWheel : InputNode
         }
     }
 
+    public static void CloseOpen()
+    {
+        if (_open != null)
+        {
+            _open.Close();
+        }
+    }
+
     private void Close()
     {
         if (_open != this)
