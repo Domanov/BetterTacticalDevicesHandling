@@ -292,6 +292,7 @@ internal sealed class InspectPanel : MonoBehaviour
             device.Light.SetLightState(target);
         }
 
+        StashModels.RefreshBeams(targets.Select(t => t.Id), PositionedObject(_preview));
         HashSet<string> failed = await LightStateStore.Save(targets);
         if (failed.Count == 0)
         {
@@ -309,7 +310,9 @@ internal sealed class InspectPanel : MonoBehaviour
         }
 
         Plugin.Log.LogWarning($"Inspect: {reverted.Count} light state change(s) not saved by the server, reverted");
-        if (this != null && gameObject.activeInHierarchy)
+        bool panelOpen = this != null && gameObject.activeInHierarchy;
+        StashModels.RefreshBeams(reverted.Select(s => s.Id), panelOpen ? PositionedObject(_preview) : null);
+        if (panelOpen)
         {
             RefreshModel(reverted);
             RefreshChips();
