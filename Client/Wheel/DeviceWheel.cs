@@ -114,8 +114,16 @@ internal sealed class DeviceWheel : InputNode
             return;
         }
 
-        _open.Apply(_open._selected);
-        _open.CloseOnRelease(Plugin.WheelKey.Value.MainKey);
+        // Other mods' light patches can throw out of SetLightsState; the wheel must still close.
+        DeviceWheel wheel = _open;
+        try
+        {
+            wheel.Apply(wheel._selected);
+        }
+        finally
+        {
+            wheel.CloseOnRelease(Plugin.WheelKey.Value.MainKey);
+        }
     }
 
     public override ETranslateResult TranslateCommand(ECommand command)
