@@ -4,7 +4,7 @@ internal static class Constants
 {
     internal static class AmandsGraphicsGuardPatch
     {
-        internal const string GuidAmandsGraphics = "com.amanda.graphics";
+        internal const string GuidAmandsGraphics = "com.Amanda.Graphics";
 
         internal const string TypeAmandsBeamsPatch = "AmandsGraphics.Patches.AmandsGraphicsTacticalComboVisualControllerPatch";
 
