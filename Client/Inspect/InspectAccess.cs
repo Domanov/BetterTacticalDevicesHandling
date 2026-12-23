@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
@@ -44,13 +43,13 @@ internal static class InspectAccessRules
             return InspectAccess.Worn;
         }
 
-        return ReferenceEquals(item.Owner, player.InventoryController) ? InspectAccess.Locked : InspectAccess.Hidden;
+        return Il2CppIdentity.Same(item.Owner, player.InventoryController) ? InspectAccess.Locked : InspectAccess.Hidden;
     }
 
     // Worn means the game drives one of its devices as a head light.
     private static bool IsWorn(Player player, CompoundItem item)
     {
-        IEnumerable<TacticalComboVisualController> controllers = HelmetLights.Controllers(player);
+        Il2CppSystem.Collections.Generic.IEnumerable<TacticalComboVisualController> controllers = HelmetLights.Controllers(player);
         if (controllers == null)
         {
             return false;

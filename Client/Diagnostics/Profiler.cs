@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using BepInEx.Logging;
-using UnityEngine;
 
 namespace BetterTacticalDevicesHandling.Client.Diagnostics;
 
@@ -24,10 +23,10 @@ internal static class Profiler
         return section;
     }
 
-    public static void Init(ManualLogSource log, GameObject host, ConfigEntry<bool> setting)
+    public static void Init(ManualLogSource log, ProfilerReport report, ConfigEntry<bool> setting)
     {
         _log = log;
-        _report = host.AddComponent<ProfilerReport>();
+        _report = report;
         setting.SettingChanged += (_, _) => Apply(setting.Value);
         Apply(setting.Value);
     }

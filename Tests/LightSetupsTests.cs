@@ -1,17 +1,16 @@
 using BetterTacticalDevicesHandling.Client.Devices;
-using EFT;
 
 namespace BetterTacticalDevicesHandling.Tests;
 
 public class LightSetupsTests
 {
-    private static LightsState State(string id, bool on, int mode = 0) => new LightsState { Id = id, IsActive = on, LightMode = mode };
+    private static DeviceState State(string id, bool on, int mode = 0) => new DeviceState(id, on, mode);
 
     [Fact]
     public void RestoresTheRememberedSetupByDeviceId()
     {
         LightSetups.Remember("weapon-a", new[] { State("light", false), State("lam", true, 2) });
-        LightsState[] current = { State("lam", false), State("light", false) };
+        DeviceState[] current = { State("lam", false), State("light", false) };
 
         Assert.True(LightSetups.TryRestore("weapon-a", current));
         Assert.Equal(State("lam", true, 2), current[0]);
@@ -23,7 +22,7 @@ public class LightSetupsTests
     {
         LightSetups.Remember("weapon-b", new[] { State("light", true) });
         LightSetups.Remember("weapon-b", new[] { State("light", false) });
-        LightsState[] current = { State("light", false) };
+        DeviceState[] current = { State("light", false) };
 
         Assert.True(LightSetups.TryRestore("weapon-b", current));
         Assert.True(current[0].IsActive);
@@ -39,5 +38,17 @@ public class LightSetupsTests
         LightSetups.Remember("weapon-d", new[] { State("old-light", true) });
 
         Assert.False(LightSetups.TryRestore("weapon-d", new[] { State("new-light", false) }));
+    }
+
+    [Fact]
+    public void ARememberedSetupIgnoresLaterChangesToTheArray()
+    {
+        DeviceState[] states = { State("light", true) };
+        LightSetups.Remember("weapon-e", states);
+        states[0] = State("light", false);
+        DeviceState[] current = { State("light", false) };
+
+        Assert.True(LightSetups.TryRestore("weapon-e", current));
+        Assert.True(current[0].IsActive);
     }
 }

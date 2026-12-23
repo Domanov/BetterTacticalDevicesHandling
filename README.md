@@ -1,6 +1,6 @@
 # BetterTacticalDevicesHandling
 
-Author: Dmnv · GUID: `com.dmnv.bettertacticaldeviceshandling` · Target: SPT 4.1.x client (BepInEx plugin) + server mod · Fika-safe
+Author: Dmnv · GUID: `com.dmnv.bettertacticaldeviceshandling` · Target: SPT 5.0.x client (BepInEx 6 IL2CPP plugin) + server mod · Fika-safe
 
 Press middle mouse (configurable in F12) to open a wheel with every light and laser on the weapon in your hands. Switch each part (visible/IR laser, light, IR illuminator) on its own, within the combinations the device offers; press it again, Esc or right mouse to close. In F12 you can switch the wheel to hold mode (hold the key, point at a tile, release to apply), and by default you can keep moving while it's open.
 

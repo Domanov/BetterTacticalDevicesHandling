@@ -1,29 +1,28 @@
 using System.Collections.Generic;
-using EFT;
 
 namespace BetterTacticalDevicesHandling.Client.Devices;
 
 // The last setup with something on, per weapon item id, for the T master switch. Session memory only.
 internal static class LightSetups
 {
-    private static readonly Dictionary<string, LightsState[]> Setups = new Dictionary<string, LightsState[]>();
+    private static readonly Dictionary<string, DeviceState[]> Setups = new Dictionary<string, DeviceState[]>();
 
-    public static void Remember(string weaponId, LightsState[] states)
+    public static void Remember(string weaponId, DeviceState[] states)
     {
-        foreach (LightsState state in states)
+        foreach (DeviceState state in states)
         {
             if (state.IsActive)
             {
-                Setups[weaponId] = (LightsState[])states.Clone();
+                Setups[weaponId] = (DeviceState[])states.Clone();
                 return;
             }
         }
     }
 
     // Copies the remembered state onto matching devices; false when nothing remembered would be on.
-    public static bool TryRestore(string weaponId, LightsState[] states)
+    public static bool TryRestore(string weaponId, DeviceState[] states)
     {
-        if (!Setups.TryGetValue(weaponId, out LightsState[] saved))
+        if (!Setups.TryGetValue(weaponId, out DeviceState[] saved))
         {
             return false;
         }
@@ -31,7 +30,7 @@ internal static class LightSetups
         bool anyOn = false;
         for (int i = 0; i < states.Length; i++)
         {
-            foreach (LightsState state in saved)
+            foreach (DeviceState state in saved)
             {
                 if (state.Id == states[i].Id)
                 {

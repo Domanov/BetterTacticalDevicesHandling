@@ -35,24 +35,20 @@ internal sealed class TacticalDevice
 
     public int VariantNumber => ModePicker.VariantIndex(ModeParts, Mode) + 1;
 
-    public LightsState TogglePart(DeviceParts part) => State(ModePicker.TogglePart(ModeParts, Light.IsActive, Mode, part));
+    public DeviceState TogglePart(DeviceParts part) => State(ModePicker.TogglePart(ModeParts, Light.IsActive, Mode, part));
 
-    public LightsState NextVariant() => State(ModePicker.NextVariant(ModeParts, Mode));
+    public DeviceState NextVariant() => State(ModePicker.NextVariant(ModeParts, Mode));
 
-    public LightsState TogglePower() => Light.GetLightState(true, false);
+    public DeviceState TogglePower() => Light.GetLightState(true, false).ToDeviceState();
 
-    public LightsState Current() => Light.GetLightState(false, false);
+    public DeviceState Current() => Light.GetLightState(false, false).ToDeviceState();
 
-    public LightsState TurnedOff() => State(ModePicker.Off);
+    public DeviceState TurnedOff() => State(ModePicker.Off);
 
-    public LightsState NextMode() => Light.GetLightState(false, true);
+    public DeviceState NextMode() => Light.GetLightState(false, true).ToDeviceState();
 
-    private LightsState State(int mode) => new LightsState
-    {
-        Id = Light.Item.Id,
-        IsActive = mode != ModePicker.Off,
-        LightMode = mode != ModePicker.Off ? mode : Light.SelectedMode
-    };
+    private DeviceState State(int mode) =>
+        new DeviceState(Light.Item.Id, mode != ModePicker.Off, mode != ModePicker.Off ? mode : Light.SelectedMode);
 
     // Same device set and order as FirearmHandsInputTranslator.GetCurrentLightStates.
     // The model (hands or preview) is only searched when a device type isn't cached yet.

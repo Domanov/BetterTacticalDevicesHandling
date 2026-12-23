@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using EFT;
-using Newtonsoft.Json.Linq;
-using SPT.Common.Http;
+using SPTushonka.Common.Http;
+using BetterTacticalDevicesHandling.Client.Devices;
 using static BetterTacticalDevicesHandling.Client.Inspect.Constants.LightStateStore;
 
 namespace BetterTacticalDevicesHandling.Client.Inspect;
@@ -13,21 +13,21 @@ namespace BetterTacticalDevicesHandling.Client.Inspect;
 internal static class LightStateStore
 {
     // Returns the ids the server did not save; all ids when the request itself failed.
-    public static async Task<HashSet<string>> Save(IReadOnlyList<LightsState> states)
+    public static async Task<HashSet<string>> Save(IReadOnlyList<DeviceState> states)
     {
-        JObject request = new JObject
+        JsonObject request = new JsonObject
         {
-            [JsonItems] = new JArray(states.Select(s => new JObject
+            [JsonItems] = new JsonArray(states.Select(s => (JsonNode)new JsonObject
             {
                 [JsonId] = s.Id,
                 [JsonIsActive] = s.IsActive,
-                [JsonMode] = s.LightMode
-            }))
+                [JsonMode] = s.Mode
+            }).ToArray())
         };
         try
         {
-            string response = await RequestHandler.PostJsonAsync(RouteLights, request.ToString());
-            JArray failed = JObject.Parse(response)[JsonFailed] as JArray;
+            string response = await RequestHandler.PostJsonAsync(RouteLights, request.ToJsonString());
+            JsonArray failed = JsonNode.Parse(response)[JsonFailed] as JsonArray;
             return new HashSet<string>(failed?.Select(t => (string)t) ?? Enumerable.Empty<string>());
         }
         catch (Exception e)

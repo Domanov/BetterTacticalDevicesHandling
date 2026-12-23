@@ -3,7 +3,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.WeaponModding;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using BetterTacticalDevicesHandling.Client.Diagnostics;
 using BetterTacticalDevicesHandling.Client.Inspect;
 using static BetterTacticalDevicesHandling.Client.Patches.Constants.InspectShowPatch;
@@ -18,14 +18,15 @@ public class InspectShowPatch : ModulePatch
         AccessTools.Method(typeof(ItemSpecificationPanel), nameof(ItemSpecificationPanel.Show));
 
     [PatchPostfix]
-    public static void PatchPostfix(ItemSpecificationPanel __instance, ItemContext itemContext, WeaponPreview ____weaponPreview)
+    public static void PatchPostfix(ItemSpecificationPanel __instance, ItemContext itemContext)
     {
+        WeaponPreview preview = __instance._weaponPreview;
         // Devices sit in slots: backpacks, rigs and other containers without slots never get a panel.
-        if (itemContext.Item is CompoundItem item && item.Slots.Length > 0 && ____weaponPreview != null)
+        if (itemContext.Item is CompoundItem item && item.Slots.Length > 0 && preview != null)
         {
             using (Section.Measure())
             {
-                InspectPanel.Attach(__instance._itemLabels._previewPanel, ____weaponPreview, item);
+                InspectPanel.Attach(__instance._itemLabels._previewPanel, preview, item);
             }
         }
     }
@@ -38,9 +39,9 @@ public class InspectClosePatch : ModulePatch
         AccessTools.Method(typeof(ItemSpecificationPanel), nameof(ItemSpecificationPanel.Close));
 
     [PatchPrefix]
-    public static void PatchPrefix(WeaponPreview ____weaponPreview)
+    public static void PatchPrefix(ItemSpecificationPanel __instance)
     {
-        InspectPanel.Detach(____weaponPreview);
+        InspectPanel.Detach(__instance._weaponPreview);
     }
 }
 

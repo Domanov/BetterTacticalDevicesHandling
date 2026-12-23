@@ -69,7 +69,7 @@ internal static class DeviceDiagnostics
     private static void LogVisual(TacticalComboVisualController visual, LightComponent light, TacticalComboVisualController[] listed, Transform root)
     {
         bool refreshed = listed != null && Array.IndexOf(listed, visual) >= 0;
-        bool sameItem = ReferenceEquals(visual.LightMod, light);
+        bool sameItem = Il2CppIdentity.Same(visual.LightMod, light);
         Plugin.Log.LogInfo(
             $"Diagnostics:   beam object {visual.name}: refreshed by game {refreshed}, active {visual.gameObject.activeInHierarchy}, "
             + $"inactive parents: {InactiveParents(visual.transform, root)}, same item instance {sameItem}"
@@ -81,7 +81,7 @@ internal static class DeviceDiagnostics
 
     private static string ShownModes(TacticalComboVisualController visual)
     {
-        List<Transform> modes = DeviceModes.ModeTransforms(visual);
+        Il2CppSystem.Collections.Generic.List<Transform> modes = visual._ligthbeamsTransforms;
         if (modes == null)
         {
             return "nothing (no mode list)";

@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
 using EFT.InputSystem;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -41,7 +44,7 @@ internal sealed class DeviceWheel : InputNode
     private Player _player;
     private FirearmHandsInputTranslator _translator;
     private GamePlayerOwner _owner;
-    private IEnumerable<TacticalComboVisualController> _helmetControllers;
+    private Il2CppSystem.Collections.Generic.IEnumerable<TacticalComboVisualController> _helmetControllers;
     private Canvas _canvas;
     private readonly List<WheelTile> _tiles = new List<WheelTile>();
     private readonly List<WheelTile> _ringTiles = new List<WheelTile>();
@@ -49,6 +52,10 @@ internal sealed class DeviceWheel : InputNode
     private WheelTile _selected;
     private KeyCode _closingKey = KeyCode.None;
     private int _releasedFrame = -1;
+
+    public DeviceWheel(IntPtr pointer) : base(pointer)
+    {
+    }
 
     public static void Toggle()
     {
@@ -84,7 +91,7 @@ internal sealed class DeviceWheel : InputNode
         List<TacticalDevice> weaponDevices = translator != null
             ? TacticalDevice.Collect(translator._controller.Item, player.HandsController.ControllerGameObject.transform)
             : new List<TacticalDevice>();
-        IEnumerable<TacticalComboVisualController> helmetControllers = HelmetLights.Controllers(player);
+        Il2CppSystem.Collections.Generic.IEnumerable<TacticalComboVisualController> helmetControllers = HelmetLights.Controllers(player);
         List<TacticalDevice> helmetDevices = TacticalDevice.CollectHelmet(helmetControllers);
         if (VerboseLog.Enabled)
         {
@@ -101,7 +108,7 @@ internal sealed class DeviceWheel : InputNode
             return;
         }
 
-        GameObject go = new GameObject(ObjectWheel, typeof(RectTransform));
+        GameObject go = new GameObject(ObjectWheel, new[] { Il2CppType.Of<RectTransform>() });
         _open = go.AddComponent<DeviceWheel>();
         _open.Build(player, translator, owner, helmetControllers, weaponDevices, helmetDevices);
     }
@@ -142,7 +149,7 @@ internal sealed class DeviceWheel : InputNode
     }
 
     // Moving keeps the WASD axes; the mouse only picks tiles, so turning, free look and mouse lean are zeroed.
-    public override void TranslateAxes(ref float[] axes)
+    public override void TranslateAxes(ref Il2CppStructArray<float> axes)
     {
         if (!Plugin.MoveWhileOpen.Value || axes == null)
         {
@@ -165,7 +172,7 @@ internal sealed class DeviceWheel : InputNode
     }
 
     private void Build(Player player, FirearmHandsInputTranslator translator, GamePlayerOwner owner,
-        IEnumerable<TacticalComboVisualController> helmetControllers, List<TacticalDevice> weaponDevices, List<TacticalDevice> helmetDevices)
+        Il2CppSystem.Collections.Generic.IEnumerable<TacticalComboVisualController> helmetControllers, List<TacticalDevice> weaponDevices, List<TacticalDevice> helmetDevices)
     {
         _player = player;
         _translator = translator;
@@ -238,8 +245,8 @@ internal sealed class DeviceWheel : InputNode
 
         // The tiles belong to the weapon in hands and the helmet worn when the wheel opened.
         if (_player == null || !_player.HealthController.IsAlive
-            || (_translator != null && !ReferenceEquals(_player.HandsController, _translator._controller))
-            || !ReferenceEquals(HelmetLights.Controllers(_player), _helmetControllers))
+            || (_translator != null && !Il2CppIdentity.Same(_player.HandsController, _translator._controller))
+            || !Il2CppIdentity.Same(HelmetLights.Controllers(_player), _helmetControllers))
         {
             Close();
             return;
@@ -348,7 +355,7 @@ internal sealed class DeviceWheel : InputNode
 
     private void Apply(WheelTile tile)
     {
-        if (!(tile?.Content is DeviceAction action) || !action.TryGetTarget(out LightsState target))
+        if (!(tile?.Content is DeviceAction action) || !action.TryGetTarget(out DeviceState target))
         {
             return;
         }
@@ -368,9 +375,9 @@ internal sealed class DeviceWheel : InputNode
         }
     }
 
-    private void ApplyWeapon(LightsState target)
+    private void ApplyWeapon(DeviceState target)
     {
-        LightsState[] states = _translator.GetCurrentLightStates();
+        DeviceState[] states = _translator.GetCurrentLightStates().ToDeviceStates();
         for (int i = 0; i < states.Length; i++)
         {
             if (states[i].Id == target.Id)
@@ -379,7 +386,7 @@ internal sealed class DeviceWheel : InputNode
             }
         }
 
-        if (_translator._controller.SetLightsState(states, false, true))
+        if (_translator._controller.SetLightsState(states.ToGame(), false, true))
         {
             LightSetups.Remember(_translator._controller.Item.Id, states);
         }

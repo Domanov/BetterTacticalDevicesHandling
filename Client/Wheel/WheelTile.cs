@@ -1,5 +1,5 @@
-using System;
 using EFT.UI.DragAndDrop;
+using Il2CppInterop.Runtime;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,7 +20,7 @@ internal sealed class WheelTile
     private readonly Image _background;
     private readonly TextMeshProUGUI _title;
     private readonly TextMeshProUGUI _footer;
-    private readonly Action _unbindIcon;
+    private readonly Il2CppSystem.Action _unbindIcon;
     private bool _selected;
 
     public WheelTile(RectTransform parent, Vector2 position, DeviceAction? action, TMP_FontAsset font)
@@ -82,7 +82,7 @@ internal sealed class WheelTile
 
     private static Image CreateImage(RectTransform parent, Vector2 position, Vector2 size, Color color)
     {
-        GameObject go = new GameObject(ObjectImage, typeof(RectTransform), typeof(Image));
+        GameObject go = new GameObject(ObjectImage, Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>());
         RectTransform rect = (RectTransform)go.transform;
         rect.SetParent(parent, false);
         rect.sizeDelta = size;
@@ -95,7 +95,7 @@ internal sealed class WheelTile
 
     public static void CreateHeader(RectTransform parent, TMP_FontAsset font, Vector2 position, string label)
     {
-        GameObject go = new GameObject(ObjectHeader, typeof(RectTransform), typeof(TextMeshProUGUI));
+        GameObject go = new GameObject(ObjectHeader, Il2CppType.Of<RectTransform>(), Il2CppType.Of<TextMeshProUGUI>());
         RectTransform rect = (RectTransform)go.transform;
         rect.SetParent(parent, false);
         rect.sizeDelta = new Vector2(Size.x, 24f);
@@ -126,7 +126,7 @@ internal sealed class WheelTile
 
     private static TextMeshProUGUI CreateText(RectTransform parent, TMP_FontAsset font, float fontSize, float height, bool wrap, Vector2 corner, Vector2 offset)
     {
-        GameObject go = new GameObject(ObjectText, typeof(RectTransform), typeof(TextMeshProUGUI));
+        GameObject go = new GameObject(ObjectText, Il2CppType.Of<RectTransform>(), Il2CppType.Of<TextMeshProUGUI>());
         RectTransform rect = (RectTransform)go.transform;
         rect.SetParent(parent, false);
         rect.anchorMin = corner;

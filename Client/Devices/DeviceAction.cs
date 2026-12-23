@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using EFT;
 using static BetterTacticalDevicesHandling.Client.Devices.Constants.DeviceAction;
 
 namespace BetterTacticalDevicesHandling.Client.Devices;
@@ -95,7 +94,7 @@ internal readonly struct DeviceAction
         _ => string.Format(FooterDeviceState, Device.Name, IsLit ? LabelOn : LabelOff)
     };
 
-    public bool TryGetTarget(out LightsState state)
+    public bool TryGetTarget(out DeviceState state)
     {
         switch (Kind)
         {

@@ -12,6 +12,11 @@ internal static class Constants
         internal const string ProfileWheelUpdate = "Wheel update";
     }
 
+    internal static class WheelKeyWatcher
+    {
+        internal const string ProfileKeyCheck = "Wheel key check";
+    }
+
     internal static class WheelTile
     {
         internal const string ObjectImage = "Image";

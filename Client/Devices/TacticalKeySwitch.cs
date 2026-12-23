@@ -10,8 +10,8 @@ internal static class TacticalKeySwitch
     // Returns false to leave the press to the game (no devices, or nothing remembered while all are off).
     public static bool Toggle(FirearmHandsInputTranslator translator)
     {
-        LightsState[] states = translator.GetCurrentLightStates();
-        if (states == null || states.Length == 0)
+        DeviceState[] states = translator.GetCurrentLightStates().ToDeviceStates();
+        if (states.Length == 0)
         {
             return false;
         }
@@ -28,7 +28,7 @@ internal static class TacticalKeySwitch
             LightSetups.Remember(weaponId, states);
             for (int i = 0; i < states.Length; i++)
             {
-                states[i].IsActive = false;
+                states[i] = states[i] with { IsActive = false };
             }
         }
         else if (!LightSetups.TryRestore(weaponId, states))
@@ -37,7 +37,7 @@ internal static class TacticalKeySwitch
         }
 
         // Same call and sound rule as the vanilla toggle.
-        if (translator._controller.SetLightsState(states, false, toggleMode) && !toggleMode)
+        if (translator._controller.SetLightsState(states.ToGame(), false, toggleMode) && !toggleMode)
         {
             translator._player.PlayTacticalSound();
         }
@@ -45,9 +45,9 @@ internal static class TacticalKeySwitch
         return true;
     }
 
-    private static bool AnyOn(LightsState[] states)
+    private static bool AnyOn(DeviceState[] states)
     {
-        foreach (LightsState state in states)
+        foreach (DeviceState state in states)
         {
             if (state.IsActive)
             {

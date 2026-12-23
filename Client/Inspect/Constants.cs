@@ -4,9 +4,6 @@ internal static class Constants
 {
     internal static class InspectPanel
     {
-        internal const string FieldCachedLightMasks = "_cachedLightMasks";
-        internal const string FieldPositionedObject = "_positionedObject";
-
         internal const string ObjectPanel = Plugin.Name + " Panel";
         internal const string ObjectRow = "Row";
         internal const string ObjectChip = "Chip";

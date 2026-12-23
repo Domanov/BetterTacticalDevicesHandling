@@ -4,7 +4,7 @@ internal static class Constants
 {
     internal static class Plugin
     {
-        internal const string GuidSptCore = "com.SPT.core";
+        internal const string GuidSptCore = "com.sptushonka.core";
 
         internal const string ConfigSectionGeneral = "1. General";
         internal const string ConfigKeyEnabled = "Enabled";
@@ -43,8 +43,6 @@ internal static class Constants
         internal const string ConfigKeyProfiling = "Profiling";
         internal const string ConfigDescriptionProfiling =
             "Time the mod's work and log the averages every 10 seconds (ms per frame, ms per call, max). Adds a little overhead while on.";
-
-        internal const string ProfileKeyCheck = "Wheel key check";
     }
 
     internal static class UiFont

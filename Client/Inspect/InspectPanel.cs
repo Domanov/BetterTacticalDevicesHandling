@@ -1,10 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.UI.WeaponModding;
-using HarmonyLib;
+using Il2CppInterop.Runtime;
 using BetterTacticalDevicesHandling.Client.Devices;
 using TMPro;
 using UnityEngine;
@@ -23,13 +24,6 @@ internal sealed class InspectPanel : MonoBehaviour
 
     private static readonly Dictionary<WeaponPreview, InspectPanel> Panels = new Dictionary<WeaponPreview, InspectPanel>();
 
-    private static readonly AccessTools.FieldRef<WeaponPreview, List<(Light, int)>> CachedLightMasks =
-        AccessTools.FieldRefAccess<WeaponPreview, List<(Light, int)>>(FieldCachedLightMasks);
-
-    // The model root; it is parented under Rotator only after SetPreviewMaskToChildrenLights, where the panel rebuilds.
-    private static readonly AccessTools.FieldRef<WeaponPreview, Transform> PositionedObject =
-        AccessTools.FieldRefAccess<WeaponPreview, Transform>(FieldPositionedObject);
-
     private readonly List<Chip> _chips = new List<Chip>();
     private List<TacticalDevice> _devices = new List<TacticalDevice>();
     private WeaponPreview _preview;
@@ -41,6 +35,10 @@ internal sealed class InspectPanel : MonoBehaviour
         public DeviceAction? Action;
         public Image Background;
         public TextMeshProUGUI Label;
+    }
+
+    public InspectPanel(IntPtr pointer) : base(pointer)
+    {
     }
 
     public static void Attach(GameObject previewPanel, WeaponPreview preview, CompoundItem item)
@@ -104,7 +102,7 @@ internal sealed class InspectPanel : MonoBehaviour
 
     private static InspectPanel Create(Transform parent)
     {
-        GameObject go = new GameObject(ObjectPanel, typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        GameObject go = new GameObject(ObjectPanel, Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<VerticalLayoutGroup>(), Il2CppType.Of<ContentSizeFitter>());
         RectTransform rect = (RectTransform)go.transform;
         rect.SetParent(parent, false);
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
@@ -131,7 +129,8 @@ internal sealed class InspectPanel : MonoBehaviour
             return;
         }
 
-        Transform model = PositionedObject(_preview);
+        // Parented under Rotator only after SetPreviewMaskToChildrenLights, where the panel rebuilds.
+        Transform model = _preview._positionedObject;
         if (model == null)
         {
             return;
@@ -172,9 +171,9 @@ internal sealed class InspectPanel : MonoBehaviour
 
     private void Clear()
     {
-        foreach (Transform child in transform)
+        for (int i = 0; i < transform.childCount; i++)
         {
-            Destroy(child.gameObject);
+            Destroy(transform.GetChild(i).gameObject);
         }
 
         _chips.Clear();
@@ -211,10 +210,10 @@ internal sealed class InspectPanel : MonoBehaviour
             return;
         }
 
-        List<LightsState> targets = new List<LightsState>();
+        List<DeviceState> targets = new List<DeviceState>();
         if (chip.Action is DeviceAction action)
         {
-            if (action.TryGetTarget(out LightsState target))
+            if (action.TryGetTarget(out DeviceState target))
             {
                 targets.Add(target);
             }
@@ -252,17 +251,17 @@ internal sealed class InspectPanel : MonoBehaviour
     }
 
     // Same call the tactical key makes, so Fika sends it to the other players.
-    private void ApplyInHands(List<LightsState> targets)
+    private void ApplyInHands(List<DeviceState> targets)
     {
         if (!(Singleton<GameWorld>.Instance.MainPlayer.HandsController is Player.FirearmController firearm))
         {
             return;
         }
 
-        LightsState[] states = _devices.Select(d => d.Current()).ToArray();
+        DeviceState[] states = _devices.Select(d => d.Current()).ToArray();
         for (int i = 0; i < states.Length; i++)
         {
-            foreach (LightsState target in targets)
+            foreach (DeviceState target in targets)
             {
                 if (states[i].Id == target.Id)
                 {
@@ -271,47 +270,47 @@ internal sealed class InspectPanel : MonoBehaviour
             }
         }
 
-        firearm.SetLightsState(states, false, true);
+        firearm.SetLightsState(states.ToGame(), false, true);
     }
 
     // Same path as the head light key, so Fika sends it to the other players.
-    private void ApplyWorn(List<LightsState> targets)
+    private void ApplyWorn(List<DeviceState> targets)
     {
         HelmetLights.Apply(
             Singleton<GameWorld>.Instance.MainPlayer,
             targets.Select(t => (_devices.First(d => d.Light.Item.Id == t.Id).Light, t)));
     }
 
-    private async void ApplyInStash(List<LightsState> targets)
+    private async void ApplyInStash(List<DeviceState> targets)
     {
-        List<(LightComponent light, LightsState previous)> undo = new List<(LightComponent, LightsState)>();
-        foreach (LightsState target in targets)
+        List<(LightComponent light, DeviceState previous)> undo = new List<(LightComponent, DeviceState)>();
+        foreach (DeviceState target in targets)
         {
             TacticalDevice device = _devices.First(d => d.Light.Item.Id == target.Id);
             undo.Add((device.Light, device.Current()));
-            device.Light.SetLightState(target);
+            device.Light.SetLightState(target.ToGame());
         }
 
-        StashModels.RefreshBeams(targets.Select(t => t.Id), PositionedObject(_preview));
+        StashModels.RefreshBeams(targets.Select(t => t.Id), _preview._positionedObject);
         HashSet<string> failed = await LightStateStore.Save(targets);
         if (failed.Count == 0)
         {
             return;
         }
 
-        List<LightsState> reverted = new List<LightsState>();
-        foreach ((LightComponent light, LightsState previous) in undo)
+        List<DeviceState> reverted = new List<DeviceState>();
+        foreach ((LightComponent light, DeviceState previous) in undo)
         {
             if (failed.Contains(previous.Id))
             {
-                light.SetLightState(previous);
+                light.SetLightState(previous.ToGame());
                 reverted.Add(previous);
             }
         }
 
         Plugin.Log.LogWarning($"Inspect: {reverted.Count} light state change(s) not saved by the server, reverted");
         bool panelOpen = this != null && gameObject.activeInHierarchy;
-        StashModels.RefreshBeams(reverted.Select(s => s.Id), panelOpen ? PositionedObject(_preview) : null);
+        StashModels.RefreshBeams(reverted.Select(s => s.Id), panelOpen ? _preview._positionedObject : null);
         if (panelOpen)
         {
             RefreshModel(reverted);
@@ -322,11 +321,11 @@ internal sealed class InspectPanel : MonoBehaviour
     // The preview model is separate from the hands model, so its beams are switched here. Lights the switch creates
     // (laser dots) get the preview-only culling mask, recorded like WeaponPreview.SetPreviewMaskToChildrenLights does
     // so the pooled model gets its masks back when the preview is released.
-    private void RefreshModel(List<LightsState> changed)
+    private void RefreshModel(List<DeviceState> changed)
     {
-        TacticalComboVisualController[] visuals = PositionedObject(_preview).GetComponentsInChildren<TacticalComboVisualController>(true);
-        List<(Light, int)> cachedMasks = CachedLightMasks(_preview);
-        foreach (LightsState state in changed)
+        TacticalComboVisualController[] visuals = _preview._positionedObject.GetComponentsInChildren<TacticalComboVisualController>(true);
+        Il2CppSystem.Collections.Generic.List<Il2CppSystem.ValueTuple<Light, int>> cachedMasks = _preview._cachedLightMasks;
+        foreach (DeviceState state in changed)
         {
             TacticalComboVisualController visual = TacticalDevice.FindVisual(visuals, state.Id);
             if (visual == null)
@@ -339,7 +338,7 @@ internal sealed class InspectPanel : MonoBehaviour
             {
                 if (light.cullingMask != LayersMaskController.WeaponPreview)
                 {
-                    cachedMasks.Add((light, light.cullingMask));
+                    cachedMasks.Add(new Il2CppSystem.ValueTuple<Light, int>(light, light.cullingMask));
                     light.cullingMask = LayersMaskController.WeaponPreview;
                 }
             }
@@ -348,7 +347,7 @@ internal sealed class InspectPanel : MonoBehaviour
 
     private RectTransform Row()
     {
-        GameObject go = new GameObject(ObjectRow, typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        GameObject go = new GameObject(ObjectRow, Il2CppType.Of<RectTransform>(), Il2CppType.Of<HorizontalLayoutGroup>());
         RectTransform rect = (RectTransform)go.transform;
         rect.SetParent(transform, false);
         HorizontalLayoutGroup layout = go.GetComponent<HorizontalLayoutGroup>();
@@ -361,7 +360,7 @@ internal sealed class InspectPanel : MonoBehaviour
 
     private void AddChip(RectTransform row, DeviceAction? action)
     {
-        GameObject go = new GameObject(ObjectChip, typeof(RectTransform), typeof(Image), typeof(Button), typeof(HorizontalLayoutGroup));
+        GameObject go = new GameObject(ObjectChip, Il2CppType.Of<RectTransform>(), Il2CppType.Of<Image>(), Il2CppType.Of<Button>(), Il2CppType.Of<HorizontalLayoutGroup>());
         ((RectTransform)go.transform).SetParent(row, false);
         HorizontalLayoutGroup layout = go.GetComponent<HorizontalLayoutGroup>();
         layout.padding = new RectOffset(8, 8, 3, 3);
@@ -382,7 +381,7 @@ internal sealed class InspectPanel : MonoBehaviour
 
     private static TextMeshProUGUI Text(Transform parent, string text, float fontSize, Color color)
     {
-        GameObject go = new GameObject(ObjectText, typeof(RectTransform), typeof(TextMeshProUGUI));
+        GameObject go = new GameObject(ObjectText, Il2CppType.Of<RectTransform>(), Il2CppType.Of<TextMeshProUGUI>());
         ((RectTransform)go.transform).SetParent(parent, false);
         TextMeshProUGUI label = go.GetComponent<TextMeshProUGUI>();
         TMP_FontAsset font = UiFont.Get();

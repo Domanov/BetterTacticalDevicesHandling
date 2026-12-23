@@ -1,12 +1,17 @@
+using System;
 using UnityEngine;
 
 namespace BetterTacticalDevicesHandling.Client.Diagnostics;
 
-// Sits on the plugin's GameObject and is only enabled while profiling, so it counts frames for the report.
+// Only enabled while profiling, so it counts frames for the report.
 internal sealed class ProfilerReport : MonoBehaviour
 {
     private int _frames;
     private float _started;
+
+    public ProfilerReport(IntPtr pointer) : base(pointer)
+    {
+    }
 
     public void Restart()
     {

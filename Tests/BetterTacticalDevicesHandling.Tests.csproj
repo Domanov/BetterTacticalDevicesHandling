@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
-    <RollForward>Major</RollForward>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
@@ -16,8 +15,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- Game types need the IL2CPP runtime, so only the sources without them are compiled in. -->
   <ItemGroup>
-    <ProjectReference Include="..\Client\BetterTacticalDevicesHandling.Client.csproj" />
-    <Reference Include="Assembly-CSharp" HintPath="$(HollowedPath)" Private="True" />
+    <Compile Include="..\Client\Devices\DeviceState.cs" Link="Client\DeviceState.cs" />
+    <Compile Include="..\Client\Devices\LightSetups.cs" Link="Client\LightSetups.cs" />
+    <Compile Include="..\Client\Devices\ModePicker.cs" Link="Client\ModePicker.cs" />
+    <Compile Include="..\Client\Wheel\HelmetColumn.cs" Link="Client\HelmetColumn.cs" />
   </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace BetterTacticalDevicesHandling.Client;
 

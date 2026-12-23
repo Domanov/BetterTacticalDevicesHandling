@@ -34,14 +34,6 @@ internal static class Constants
 
     internal static class DeviceModes
     {
-        // Game's own (misspelt) field name.
-        internal const string FieldModeTransforms = "_ligthbeamsTransforms";
         internal const string MatchIndicator = "indicator";
-    }
-
-    internal static class HelmetLights
-    {
-        internal const string FieldHelmetLightControllers = "_helmetLightControllers";
-        internal const string FieldHeadLightsAnimationActive = "IsHeadLightsAnimationActive";
     }
 }

@@ -4,7 +4,6 @@ using System.Text;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.Visual;
-using HarmonyLib;
 using UnityEngine;
 using BetterTacticalDevicesHandling.Client.Diagnostics;
 using static BetterTacticalDevicesHandling.Client.Devices.Constants.DeviceModes;
@@ -15,11 +14,8 @@ namespace BetterTacticalDevicesHandling.Client.Devices;
 // Rule checked against every vanilla device and the modded ones in the Fika install (docs/better-tactical-devices-handling-plan.md).
 internal static class DeviceModes
 {
-    internal static readonly AccessTools.FieldRef<TacticalComboVisualController, List<Transform>> ModeTransforms =
-        AccessTools.FieldRefAccess<TacticalComboVisualController, List<Transform>>(FieldModeTransforms);
-
     // A template always uses the same prefab, so each device type is scanned once per session.
-    private static readonly Dictionary<MongoID, DeviceParts[]> Cache = new Dictionary<MongoID, DeviceParts[]>();
+    private static readonly Dictionary<string, DeviceParts[]> Cache = new Dictionary<string, DeviceParts[]>();
 
     public static DeviceParts[] Cached(Item item) => Cache.TryGetValue(item.TemplateId, out DeviceParts[] parts) ? parts : null;
 
@@ -31,7 +27,7 @@ internal static class DeviceModes
             Cache[light.Item.TemplateId] = parts;
         }
 
-        List<Transform> modes = visual != null ? ModeTransforms(visual) : null;
+        Il2CppSystem.Collections.Generic.List<Transform> modes = visual != null ? visual._ligthbeamsTransforms : null;
         for (int i = 0; i < parts.Length; i++)
         {
             Transform mode = modes != null && i < modes.Count ? modes[i] : null;
