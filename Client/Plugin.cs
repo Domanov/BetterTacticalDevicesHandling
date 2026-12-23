@@ -18,7 +18,7 @@ public class Plugin : BasePlugin
 {
     public const string Guid = "com.dmnv.bettertacticaldeviceshandling";
     public const string Name = "Dmnv-BetterTacticalDevicesHandling";
-    public const string Version = "1.2.0";
+    public const string Version = "2.0.0";
 
     internal static new ManualLogSource Log;
     internal static ConfigEntry<KeyboardShortcut> WheelKey;
